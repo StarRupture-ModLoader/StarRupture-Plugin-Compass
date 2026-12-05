@@ -196,7 +196,8 @@ namespace Compass
 				if (obj->Outer != static_cast<SDK::UObject*>(world)) continue;
 
 				std::string className = obj->Class->GetName();
-				if (className == "CrMapManuSubsystem")
+				// Skips one that is already being destroyed: the caller calls into it.
+				if (className == "CrMapManuSubsystem" && ObjectRef<SDK::UObject>(obj).Get())
 					return obj;
 			}
 		}
