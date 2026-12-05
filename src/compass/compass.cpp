@@ -8,6 +8,7 @@
 #include "ChimeraUI_classes.hpp"
 #include "../layout/layout.h"
 #include "object_ref.h"
+#include "world_stamp.h"
 
 #include <algorithm>
 #include <atomic>
@@ -134,6 +135,7 @@ namespace Compass
 	using GatherPlayersData_t = void(__fastcall*)(void* thisSubsystem);
 	static GatherPlayersData_t g_gatherPlayersDataFn = nullptr;
 	static ObjectRef<SDK::UObject> g_mapManuSubsystem;
+	static WorldStamp s_subsystemWorld; // the world g_mapManuSubsystem was found in
 	// The ServerSetMapMenuOpened function object, looked up once.
 	static ObjectRef<SDK::UObject> g_mapOpenRpcFn;
 	static bool s_mapOpenRpcMissing = false; // the lookup found nothing, this world
@@ -162,7 +164,7 @@ namespace Compass
 	// only; Unknown (no actor yet) and a null NetMode skip as well.
 	static bool ShouldGatherPlayers(SDK::UWorld* world)
 	{
-		static SDK::UWorld* s_skipWorld = nullptr;
+		static WorldStamp s_skipWorld;
 
 		const EPluginNetMode mode = (g_hooks && g_hooks->NetMode) ? g_hooks->NetMode->GetNetMode()
 		                                                         : EPluginNetMode::Unknown;
@@ -171,9 +173,8 @@ namespace Compass
 
 		// Unknown is transient early in a world; the line is written once per
 		// world, for the mode that settled.
-		if (mode != EPluginNetMode::Unknown && world != s_skipWorld)
+		if (mode != EPluginNetMode::Unknown && s_skipWorld.Changed(world))
 		{
-			s_skipWorld = world;
 			LOG_INFO("[Compass] GatherPlayersData skipped: net mode %s",
 			         mode == EPluginNetMode::Client ? "Client"
 			         : mode == EPluginNetMode::DedicatedServer ? "DedicatedServer" : "Unknown");
@@ -572,8 +573,10 @@ namespace Compass
 
 			if (g_gatherPlayersDataFn && ShouldGatherPlayers(world))
 			{
+				if (s_subsystemWorld.Changed(world))
+					g_mapManuSubsystem.Reset();
 				SDK::UObject* subsystem = g_mapManuSubsystem.Get();
-				if (!subsystem || subsystem->Outer != static_cast<SDK::UObject*>(world))
+				if (!subsystem)
 				{
 					subsystem = FindMapManuSubsystem(world);
 					g_mapManuSubsystem.Set(subsystem);
@@ -1098,6 +1101,7 @@ namespace Compass
 	static void OnAnyWorldBeginPlay(SDK::UWorld* world, const char* worldName)
 	{
 		if (!world) return;
+		WorldStamp::Advance();
 		s_isChimeraMain = std::string(worldName) == "ChimeraMain";
 		if (!s_isChimeraMain) return;
 		RestartDrawSettle();
@@ -1135,6 +1139,7 @@ namespace Compass
 	static void OnBeforeWorldEndPlay(SDK::UWorld* world, const char* worldName)
 	{
 		LOG_INFO("[Compass] OnBeforeWorldEndPlay: '%s' — clearing all caches and stale pointers", worldName);
+		WorldStamp::Advance();
 
 		// The entity caches and the subsystem pointer go with the world, so neither
 		// is used on the next one, and the scans fire immediately there.
