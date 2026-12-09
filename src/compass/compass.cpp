@@ -345,7 +345,7 @@ namespace Compass
 		if (!wantsMapData)
 			return;
 		SDK::APlayerController* localPC = LocalMapController(world);
-		uint8_t* mapMenuOpen = localPC ? CompassFields::MapMenuOpen.In(localPC) : nullptr;
+		uint8_t* mapMenuOpen = CompassFields::MapMenuOpen.In(localPC);
 		if (mapMenuOpen && !*mapMenuOpen)
 		{
 			*mapMenuOpen = 1;
@@ -410,7 +410,7 @@ namespace Compass
 		if (s_setMapMenuOpen && !s_mapOpen && world)
 		{
 			SDK::APlayerController* localPC = LocalMapController(world);
-			if (uint8_t* mapMenuOpen = localPC ? CompassFields::MapMenuOpen.In(localPC) : nullptr)
+			if (uint8_t* mapMenuOpen = CompassFields::MapMenuOpen.In(localPC))
 				*mapMenuOpen = 0;
 		}
 		s_setMapMenuOpen = false;

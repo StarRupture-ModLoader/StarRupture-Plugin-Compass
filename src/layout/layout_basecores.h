@@ -34,9 +34,7 @@ namespace Layout
 		LOG_TRACE("[EnsureMapHelper] spawnAttempted=%d standInHelper=%p",
 		          static_cast<int>(s_helperSpawnAttempted), static_cast<void*>(s_standInHelper.Get()));
 
-		auto* gameState = world->GameState
-			                  ? static_cast<SDK::ACrGameStateBase*>(world->GameState)
-			                  : nullptr;
+		auto* gameState = CompassFields::GameStateOf(world);
 		LOG_TRACE("[EnsureMapHelper] gameState=%p", static_cast<void*>(gameState));
 
 		auto* mapHelper = CompassFields::MapHelperOf(gameState);
@@ -180,9 +178,7 @@ namespace Layout
 		// Persistent cache of distant core locations (survives empty bmd scans).
 		// Reset via ResetBaseCoreState() on world end play.
 
-		auto* gameState = world->GameState
-			                  ? static_cast<SDK::ACrGameStateBase*>(world->GameState)
-			                  : nullptr;
+		auto* gameState = CompassFields::GameStateOf(world);
 		auto* mapHelper = CompassFields::MapHelperOf(gameState);
 
 		const auto* bmdArray = CompassFields::ArrayIn(CompassFields::BuildingsContainer, CompassFields::BuildingsData, mapHelper);
@@ -272,9 +268,7 @@ namespace Layout
 		auto* helper = s_standInHelper.Get();
 		if (world && helper)
 		{
-			auto* gameState = world->GameState
-				                  ? static_cast<SDK::ACrGameStateBase*>(world->GameState)
-				                  : nullptr;
+			auto* gameState = CompassFields::GameStateOf(world);
 			auto* helperSlot = CompassFields::MapMenuHelper.In(gameState);
 			if (helperSlot && *helperSlot == helper)
 				*helperSlot = nullptr;
