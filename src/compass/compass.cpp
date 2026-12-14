@@ -197,7 +197,7 @@ namespace Compass
 
 				std::string className = obj->Class->GetName();
 				// Skips one that is already being destroyed: the caller calls into it.
-				if (className == "CrMapManuSubsystem" && ObjectRef<SDK::UObject>(obj).Get())
+				if (_stricmp(className.c_str(), "CrMapManuSubsystem") == 0 && ObjectRef<SDK::UObject>(obj).Get())
 					return obj;
 			}
 		}
@@ -218,6 +218,14 @@ namespace Compass
 	static bool s_setMapMenuOpen = false; // bMapMenuOpen was clear and the compass set it, this world
 	static bool s_mapOpen = false;        // the game's map is on screen
 	static void ReleaseMapData(SDK::UWorld* world);
+
+	// The local player's controller, or null when it is missing or not the game's
+	// CrPlayerControllerBase; the field and RPC writes below need that class.
+	static SDK::APlayerController* LocalMapController(SDK::UWorld* world)
+	{
+		SDK::APlayerController* pc = SDK::UGameplayStatics::GetPlayerController(world, 0);
+		return (pc && pc->IsA(SDK::ACrPlayerControllerBase::StaticClass())) ? pc : nullptr;
+	}
 
 	// A server was told this player has the map open because the compass said so.
 	static bool s_serverMapOpenSent = false;
@@ -338,7 +346,7 @@ namespace Compass
 		// AFTER this frame anyway, making it equivalent but less clear in intent.
 		if (!wantsMapData)
 			return;
-		SDK::APlayerController* localPC = SDK::UGameplayStatics::GetPlayerController(world, 0);
+		SDK::APlayerController* localPC = LocalMapController(world);
 		uint8_t* mapMenuOpen = CompassFields::MapMenuOpen.In(localPC);
 		if (mapMenuOpen && !*mapMenuOpen)
 		{
@@ -403,7 +411,7 @@ namespace Compass
 	{
 		if (s_setMapMenuOpen && !s_mapOpen && world)
 		{
-			SDK::APlayerController* localPC = SDK::UGameplayStatics::GetPlayerController(world, 0);
+			SDK::APlayerController* localPC = LocalMapController(world);
 			if (uint8_t* mapMenuOpen = CompassFields::MapMenuOpen.In(localPC))
 				*mapMenuOpen = 0;
 		}
@@ -412,8 +420,8 @@ namespace Compass
 
 	static bool SendServerMapOpen(SDK::UWorld* world, bool open)
 	{
-		SDK::APlayerController* pc = SDK::UGameplayStatics::GetPlayerController(world, 0);
-		if (!pc || !pc->IsA(SDK::ACrPlayerControllerBase::StaticClass()) || !g_hooks || !g_hooks->ObjectWalker)
+		SDK::APlayerController* pc = LocalMapController(world);
+		if (!pc || !g_hooks || !g_hooks->ObjectWalker)
 			return false;
 
 		PluginMap::ParamsBlock block = PluginMap::ParamsBlockOf(CompassFields::MapOpenRpcSize,
@@ -1103,7 +1111,7 @@ namespace Compass
 	{
 		if (!world) return;
 		WorldStamp::Advance();
-		s_isChimeraMain = std::string(worldName) == "ChimeraMain";
+		s_isChimeraMain = _stricmp(worldName, "ChimeraMain") == 0;
 		if (!s_isChimeraMain) return;
 		RestartDrawSettle();
 
@@ -1356,6 +1364,10 @@ namespace Compass
 		// Populate s_cfg immediately so DrawCompass has valid values before
 		// OnConfigChanged ever fires (it only fires on subsequent changes).
 		RefreshConfig();
+
+		// What the config just read is what is running; a deny lifted before the
+		// first gameplay tick then still differs and SyncFeatures refreshes.
+		s_activeFeatures = ActiveFeatures();
 
 		return true;
 	}

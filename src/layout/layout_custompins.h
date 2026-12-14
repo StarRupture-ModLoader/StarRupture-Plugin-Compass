@@ -24,9 +24,7 @@ namespace Layout
 		if (!world)
 			return result;
 
-		auto* gameState = world->GameState
-			                  ? static_cast<SDK::ACrGameStateBase*>(world->GameState)
-			                  : nullptr;
+		auto* gameState = CompassFields::GameStateOf(world);
 		if (!gameState)
 			return result;
 

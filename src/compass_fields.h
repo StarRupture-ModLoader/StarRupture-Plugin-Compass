@@ -172,6 +172,17 @@ namespace CompassFields
 		return held ? array.In(static_cast<const void*>(held)) : nullptr;
 	}
 
+	// The world's game state, or null when it is missing or not the game's
+	// CrGameStateBase. On a client join the game state is briefly the engine base
+	// class, and the member reads and writes below need the game's class.
+	inline SDK::ACrGameStateBase* GameStateOf(const SDK::UWorld* world)
+	{
+		SDK::AGameStateBase* gameState = world ? world->GameState : nullptr;
+		return (gameState && gameState->IsA(SDK::ACrGameStateBase::StaticClass()))
+			       ? static_cast<SDK::ACrGameStateBase*>(gameState)
+			       : nullptr;
+	}
+
 	// The game state's replicated map-menu helper, or null.
 	inline SDK::ACrMapMenuDataReplicationHelper* MapHelperOf(const SDK::ACrGameStateBase* gameState)
 	{
