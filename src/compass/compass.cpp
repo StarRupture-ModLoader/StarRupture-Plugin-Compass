@@ -195,7 +195,7 @@ namespace Compass
 				if (obj->Outer != static_cast<SDK::UObject*>(world)) continue;
 
 				std::string className = obj->Class->GetName();
-				if (className == "CrMapManuSubsystem")
+				if (_stricmp(className.c_str(), "CrMapManuSubsystem") == 0)
 					return obj;
 			}
 		}
@@ -1106,7 +1106,7 @@ namespace Compass
 	static void OnAnyWorldBeginPlay(SDK::UWorld* world, const char* worldName)
 	{
 		if (!world) return;
-		s_isChimeraMain = std::string(worldName) == "ChimeraMain";
+		s_isChimeraMain = _stricmp(worldName, "ChimeraMain") == 0;
 		if (!s_isChimeraMain) return;
 		RestartDrawSettle();
 
