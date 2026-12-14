@@ -201,7 +201,7 @@ namespace Layout
 					const std::string uniqueName = uniqueFName->ToString();
 					LOG_TRACE("[ScanBaseCores] bmd[%d] UniqueName='%s' loc=(%.0f,%.0f)",
 					          i, uniqueName.c_str(), itemLoc->X, itemLoc->Y);
-					if (uniqueName != "BaseCore")
+					if (_stricmp(uniqueName.c_str(), "BaseCore") != 0)
 						continue;
 					s_distantCoreCache.push_back({itemLoc->X, itemLoc->Y, 0.0f});
 				}
